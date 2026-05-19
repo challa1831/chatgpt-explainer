@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How ChatGPT actually works — an explainer for curious teens</title>
+<style>
+  :root {
+    --bg: #1E293B;          /* slate-800 */          /* warm cream */
+    --bg-2: #FFFFFF;
+    --panel: #FFFFFF;
+    --panel-2: #FFFFFF;     /* pale pink */
+    --ink: #03052E;         /* near-black */
+    --ink-dim: #5A4A6A;
+    --accent: #EF0107;      /* hot pink */
+    --accent-2: #EF0107;    /* red secondary */
+    --accent-3: #023474;    /* electric purple */
+    --accent-4: #EF0107;    /* red secondary */
+    --good: #00754A;
+    --bad: #B40000;
+    --border: #03052E;      /* chunky black borders */
+    --shadow: 5px 5px 0 #03052E;
+    --shadow-sm: 3px 3px 0 #03052E;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: #FFFFFF; }
+  body {
+    font-family: 'Inter', 'Helvetica Neue', system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 18px;
+    -webkit-font-smoothing: antialiased;
+    background-image:
+      radial-gradient(circle at 10% 10%, rgba(239,1,7,.10) 0, transparent 40%),
+      radial-gradient(circle at 90% 30%, rgba(239,1,7,.10) 0, transparent 40%),
+      radial-gradient(circle at 50% 90%, rgba(239,1,7,.10) 0, transparent 40%);
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  .hero {
+    min-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 80px 24px 60px;
+    text-align: center;
+  }
+  .hero .eyebrow {
+    display: inline-block;
+    background: #EF0107;
+    color: #FFFFFF;
+    border: 2.5px solid #FFFFFF;
+    padding: 6px 14px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 12px;
+    font-weight: 800;
+    margin: 0 auto 22px;
+    transform: rotate(-1.5deg);
+    box-shadow: 3px 3px 0 #0F172A;
+  }
+  .hero h1 {
+    font-size: clamp(44px, 7vw, 78px);
+    line-height: 1.05;
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    margin: 0 0 20px;
+    background: linear-gradient(95deg, #EF0107 0%, #FFFFFF 50%, #EF0107 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+  }
+  .hero p {
+    font-size: 20px;
+    color: #CBD5E1;
+    max-width: 580px;
+    margin: 0 auto;
+  }
+  .hero .scroll-cue {
+    margin-top: 40px;
+    color: #CBD5E1;
+    font-size: 14px;
+    animation: bounce 2s infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(8px); }
+  }
+  section.chapter {
+    padding: 80px 0;
+    border-top: 3px solid #0F172A;
+    position: relative;
+    background: #1E293B;
+    color: #FFFFFF;
+  }
+  section.chapter h2,
+  section.chapter h3 { color: #FFFFFF; }
+  section.chapter > .wrap > p,
+  section.chapter > .wrap > .lede,
+  section.chapter > .wrap > .muted,
+  section.chapter > .wrap > p strong,
+  section.chapter > .wrap > p em,
+  section.chapter > .wrap > .lede strong,
+  section.chapter > .wrap > .lede em { color: #FFFFFF; }
+  section.chapter > .wrap > .muted { color: #CBD5E1; opacity: 0.92; }
+  /* Cards stay white inside any section — force dark text in them */
+  section.chapter .demo,
+  section.chapter .demo p,
+  section.chapter .demo strong,
+  section.chapter .demo em,
+  section.chapter .demo label,
+  section.chapter .demo .hint,
+  section.chapter .stat,
+  section.chapter .stat .lbl,
+  section.chapter .callout,
+  section.chapter .callout p,
+  section.chapter .quiz-q,
+  section.chapter .quiz-q .q-text,
+  section.chapter .quiz-opt,
+  section.chapter .analogy-card,
+  section.chapter .analogy-card p,
+  section.chapter .analogy-card h5 { color: #0F172A; }
+  section.chapter .demo .muted { color: #475569; opacity: 1; }
+  /* Alternating section backgrounds — Arsenal home kit feel */
+  section.chapter:nth-of-type(even) {
+    background: #EF0107;
+    color: #FFFFFF;
+  }
+  section.chapter:nth-of-type(even) h2,
+  section.chapter:nth-of-type(even) h3,
+  section.chapter:nth-of-type(even) > .wrap > p,
+  section.chapter:nth-of-type(even) > .wrap > .lede,
+  section.chapter:nth-of-type(even) > .wrap > .muted,
+  section.chapter:nth-of-type(even) > .wrap > p strong,
+  section.chapter:nth-of-type(even) > .wrap > p em,
+  section.chapter:nth-of-type(even) > .wrap > .lede strong,
+  section.chapter:nth-of-type(even) > .wrap > .lede em { color: #FFFFFF; }
+  section.chapter:nth-of-type(even) > .wrap > .muted { opacity: 0.92; }
+  section.chapter:nth-of-type(even) .chapter-num {
+    background: #FFFFFF;
+    color: #EF0107;
+    border-color: #03052E;
+  }
+  section.chapter:nth-of-type(even) .callout {
+    background: #FFFFFF;
+    color: #03052E;
+    border-color: #03052E;
+  }
+  section.chapter:nth-of-type(even) .callout strong { color: #EF0107; }
+  section.chapter:nth-of-type(even) .stat { background: #FFFFFF; color: #03052E; }
+  section.chapter:nth-of-type(even) .stat .lbl { color: #03052E; opacity: 0.7; }
+  section.chapter::before {
+    content: '';
+    position: absolute;
+    top: -3px; left: 0; right: 0;
+    height: 6px;
+    background: repeating-linear-gradient(
+      90deg,
+      #EF0107 0 36px,
+      #FFFFFF 36px 56px,
+      #023474 56px 80px,
+      #FFFFFF 80px 100px
+    );
+  }
+  .chapter-num {
+    display: inline-block;
+    background: #FFFFFF;
+    color: #EF0107;
+    border: 2.5px solid #0F172A;
+    box-shadow: 3px 3px 0 #0F172A;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    margin-bottom: 18px;
+    transform: rotate(-2deg);
+  }
+  h2 {
+    font-size: clamp(30px, 4.5vw, 48px);
+    line-height: 1.1;
+    margin: 0 0 24px;
+    font-weight: 900;
+    letter-spacing: -1px;
+  }
+  h3 {
+    font-size: 22px;
+    margin: 32px 0 12px;
+    color: var(--ink);
+  }
+  p { margin: 0 0 18px; }
+  .lede {
+    font-size: 20px;
+    color: var(--ink);
+  }
+  .muted { color: var(--ink-dim); }
+  .demo {
+    background: var(--panel);
+    border: 3px solid var(--border);
+    border-radius: 18px;
+    padding: 26px;
+    margin: 28px 0;
+    box-shadow: var(--shadow);
+  }
+  .demo h4 {
+    display: inline-block;
+    margin: 0 0 10px;
+    font-size: 12px;
+    background: var(--accent);
+    color: #fff;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+  .demo .hint {
+    font-size: 14px;
+    color: var(--ink-dim);
+    margin: 0 0 18px;
+  }
+  /* ---- Demo 1: probability bars ---- */
+  .prompt-box {
+    background: var(--panel-2);
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: 2.5px solid var(--ink);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 17px;
+    margin-bottom: 18px;
+    white-space: pre-wrap;
+  }
+  .blink-cursor::after {
+    content: '|';
+    color: var(--accent);
+    margin-left: 2px;
+    animation: blink 1s steps(2, start) infinite;
+  }
+  @keyframes blink { to { visibility: hidden; } }
+  .bars { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 110px 1fr 56px;
+    gap: 10px;
+    align-items: center;
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 6px;
+    transition: background .15s;
+  }
+  .bar-row:hover { background: var(--panel-2); }
+  .bar-row.picked { background: #FFFFFF; border: 2px solid var(--accent-2); }
+  .bar-word {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .bar-track {
+    background: #FFFFFF;
+    height: 20px;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 2px solid var(--ink);
+  }
+  .bar-fill {
+    background: linear-gradient(90deg, #EF0107, #023474);
+    height: 100%;
+    transition: width .8s cubic-bezier(.2,.8,.2,1);
+  }
+  .bar-pct { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 700; font-size: 14px; text-align: right; }
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: 2.5px solid var(--ink);
+    padding: 11px 20px;
+    border-radius: 999px;
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 15px;
+    margin-right: 8px;
+    box-shadow: var(--shadow-sm);
+    transition: transform .12s, box-shadow .12s;
+  }
+  .btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--ink); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+  .btn.secondary { background: var(--accent-4); color: var(--ink); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  /* ---- Demo 2: temperature ---- */
+  .temp-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .temp-row label { color: var(--ink-dim); font-size: 14px; min-width: 110px; }
+  .temp-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #023474, #EF0107, #B40000);
+    outline: none;
+    border: 2.5px solid var(--ink);
+    min-width: 200px;
+  }
+  .temp-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2.5px solid var(--ink);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+  }
+  .temp-slider::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+    border: 2.5px solid var(--ink);
+  }
+  .temp-value {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-weight: 800;
+    color: #fff;
+    background: var(--accent);
+    border: 2.5px solid var(--ink);
+    border-radius: 999px;
+    padding: 4px 12px;
+    min-width: 56px;
+    text-align: center;
+  }
+  .temp-output {
+    background: #FFFFFF;
+    padding: 18px;
+    border-radius: 12px;
+    border: 2.5px solid var(--ink);
+    min-height: 100px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .temp-label {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--ink-dim);
+    font-style: italic;
+  }
+  /* ---- Demo 3: n-gram ---- */
+  .ngram-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .ngram-tab {
+    padding: 8px 16px;
+    background: #fff;
+    border: 2.5px solid var(--ink);
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    box-shadow: var(--shadow-sm);
+    transition: transform .1s, box-shadow .1s;
+  }
+  .ngram-tab:hover { transform: translate(-2px,-2px); box-shadow: 5px 5px 0 var(--ink); }
+  .ngram-tab.active {
+    background: var(--accent-3);
+    color: #fff;
+    border-color: var(--ink);
+  }
+  .ngram-output {
+    background: #FFFFFF;
+    padding: 18px;
+    border-radius: 12px;
+    border: 2.5px solid var(--ink);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 14px;
+    line-height: 1.8;
+    min-height: 80px;
+  }
+  /* ---- Demo 4: training vs using ---- */
+  .toggle {
+    display: flex;
+    background: #fff;
+    border: 2.5px solid var(--ink);
+    border-radius: 999px;
+    padding: 4px;
+    margin-bottom: 20px;
+    width: fit-content;
+    box-shadow: var(--shadow-sm);
+  }
+  .toggle button {
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    padding: 8px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 800;
+    font-size: 14px;
+  }
+  .toggle button.active {
+    background: var(--accent-2);
+    color: var(--ink);
+  }
+  .panel-content {
+    display: none;
+    animation: fadeIn .3s;
+  }
+  .panel-content.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .stat {
+    background: #fff;
+    padding: 16px;
+    border-radius: 14px;
+    border: 2.5px solid var(--ink);
+    box-shadow: var(--shadow-sm);
+  }
+  .stat:nth-child(1) { background: #FFFFFF; }
+  .stat:nth-child(2) { background: #FFFFFF; }
+  .stat:nth-child(3) { background: #E6EAF2; }
+  .stat:nth-child(4) { background: #FFFFFF; }
+  .stat .num {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--ink);
+    display: block;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.5px;
+  }
+  .stat .lbl {
+    font-size: 13px;
+    color: var(--ink);
+    font-weight: 600;
+    opacity: .75;
+  }
+  /* ---- Demo 5: parens ---- */
+  .paren-row {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin: 16px 0;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 20px;
+  }
+  .paren {
+    padding: 6px 12px;
+    background: #fff;
+    border-radius: 8px;
+    border: 2.5px solid var(--ink);
+    font-weight: 800;
+    box-shadow: var(--shadow-sm);
+  }
+  .paren.good { background: #CFE9D9; color: var(--good); }
+  .paren.bad { background: #FFFFFF; color: var(--bad); animation: shake .4s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+  .verdict { margin-top: 8px; font-size: 14px; color: var(--ink-dim); }
+  .verdict.bad { color: var(--bad); }
+  .verdict.good { color: var(--good); }
+  /* ---- Quiz ---- */
+  .quiz-q {
+    margin-bottom: 28px;
+    padding: 22px;
+    background: #fff;
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+  }
+  .quiz-q:nth-of-type(4n+1) { background: #FFFFFF; }
+  .quiz-q:nth-of-type(4n+2) { background: #F0FFF8; }
+  .quiz-q:nth-of-type(4n+3) { background: #FFF8DC; }
+  .quiz-q:nth-of-type(4n)   { background: #F4EDFF; }
+  .quiz-q .q-text { font-weight: 800; margin-bottom: 16px; font-size: 17px; }
+  .quiz-opt {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: #fff;
+    border: 2.5px solid var(--ink);
+    color: var(--ink);
+    padding: 11px 16px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all .12s;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .quiz-opt:hover { transform: translate(-2px,-2px); box-shadow: 4px 4px 0 var(--ink); }
+  .quiz-opt.correct { background: #CFE9D9; color: var(--ink); }
+  .quiz-opt.wrong { background: #FFFFFF; color: var(--ink); }
+  .quiz-feedback {
+    margin-top: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    display: none;
+    border: 2.5px solid var(--ink);
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.good { background: #CFE9D9; color: var(--ink); }
+  .quiz-feedback.bad { background: #FFFFFF; color: var(--ink); }
+
+  /* Reveal on scroll */
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity .7s ease, transform .7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Progress bar */
+  #progress {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, #EF0107, #FFFFFF, #023474, #EF0107);
+    width: 0%;
+    z-index: 100;
+    transition: width .1s;
+  }
+
+  /* Footer */
+  footer {
+    padding: 60px 0 80px;
+    text-align: center;
+    color: #CBD5E1;
+    font-size: 14px;
+    border-top: 3px solid #0F172A;
+    background: #1E293B;
+    margin-top: 0;
+  }
+  footer a { color: #FF8585; font-weight: 700; }
+
+  /* Callout */
+  .callout {
+    border: 2.5px solid var(--ink);
+    border-left-width: 8px;
+    padding: 14px 18px;
+    background: var(--accent-4);
+    margin: 22px 0;
+    border-radius: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+  .callout strong { color: var(--accent); }
+
+  /* Word fingerprint */
+  .fp-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 52px;
+    gap: 10px;
+    align-items: center;
+    padding: 4px 8px;
+    margin-bottom: 4px;
+  }
+  .fp-label {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .fp-track {
+    background: #FFFFFF;
+    height: 16px;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+    overflow: hidden;
+  }
+  .fp-fill {
+    background: linear-gradient(90deg, #EF0107, #023474);
+    height: 100%;
+    transition: width .45s cubic-bezier(.2,.8,.2,1);
+  }
+  .fp-val {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    font-size: 13px;
+    text-align: right;
+    color: var(--ink);
+  }
+
+  /* Cost comparison */
+  .cost-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: center;
+    margin: 0 0 8px 0;
+  }
+  .cost-label-block { display: flex; flex-direction: column; gap: 3px; }
+  .cost-title { font-weight: 800; font-size: 16px; color: var(--ink); }
+  .cost-sub { font-size: 13px; color: var(--ink-dim); font-weight: 600; }
+  .cost-bar {
+    height: 34px;
+    background: #FFFFFF;
+    border: 2.5px solid var(--ink);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 6px;
+    box-shadow: var(--shadow-sm);
+  }
+  .cost-fill { height: 100%; }
+  .cost-fill.train { background: linear-gradient(90deg, #EF0107, #023474); }
+  .cost-fill.use   { background: linear-gradient(90deg, #EF0107, #023474); min-width: 5px; }
+  .cost-amount {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-weight: 900;
+    font-size: 18px;
+    color: var(--ink);
+  }
+
+  /* Manufacturing analogy */
+  .analogy-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 22px 0;
+  }
+  .analogy-card {
+    background: #fff;
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .analogy-card.train { background: #FFFFFF; border-top: 10px solid #EF0107; }
+  .analogy-card.use   { background: #FFFFFF; border-top: 10px solid #023474; }
+  .analogy-card .big-icon { font-size: 44px; line-height: 1; margin-bottom: 10px; }
+  .analogy-card h5 { margin: 0 0 10px; font-size: 17px; font-weight: 900; }
+  .analogy-card p { margin: 0 0 8px; font-size: 14px; line-height: 1.55; }
+  .analogy-tag { color: var(--ink); opacity: .8; }
+
+  @media (max-width: 600px) {
+    body { font-size: 17px; }
+    .bar-row { grid-template-columns: 80px 1fr 48px; }
+    .fp-row { grid-template-columns: 80px 1fr 44px; }
+    .analogy-grid { grid-template-columns: 1fr; }
+    .cost-row { grid-template-columns: 1fr; }
+    .cost-amount { text-align: left; }
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<header class="hero">
+  <div class="eyebrow">A scrollytelling explainer</div>
+  <h1>How ChatGPT actually works</h1>
+  <p>Inspired by Stephen Wolfram's essay — rebuilt for curious 14-year-olds. Scroll down. Play with the demos.</p>
+  <div class="scroll-cue">↓ scroll to begin</div>
+</header>
+
+<!-- ============= CHAPTER 1 ============= -->
+<section class="chapter">
+  <div class="wrap reveal">
+    <span class="chapter-num">Chapter 1 / 5</span>
+    <h2>The secret trick: guess the next word.</h2>
+    <p class="lede">That's it. ChatGPT's whole job is to look at some text and guess what word should come next. Then it does it again. And again. Thousands of times in a row.</p>
+    <p>Here's the exact example Stephen Wolfram opens his famous essay with. The prompt is half-finished. What do you think comes next?</p>
+
+    <div class="demo">
+      <h4>Demo · The next-word guessing game</h4>
+      <p class="hint">Pick one of the candidate words. The model has a probability for each one.</p>
+      <div class="prompt-box" id="prompt1"><span id="prompt1-text">The best thing about AI is its ability to</span><span class="blink-cursor"></span></div>
+      <div class="bars" id="bars1"></div>
+      <button class="btn" id="autoPick">Let the model pick (weighted random)</button>
+      <button class="btn secondary" id="reset1">Reset</button>
+    </div>
+
+    <p>Each word has a number — its <em>probability</em>. Higher bars mean the model thinks that word fits better, based on the billions of pages it has seen during training.</p>
+    <div class="callout">
+      <strong>Big idea:</strong> the model doesn't "know" what AI is. It just knows: "after these words, here are the words people usually wrote next."
+    </div>
+  </div>
+</section>
+
+<!-- ============= CHAPTER 2 ============= -->
+<section class="chapter">
+  <div class="wrap reveal">
+    <span class="chapter-num">Chapter 2 / 5</span>
+    <h2>The "creativity dial" — temperature.</h2>
+    <p class="lede">If the model always picked the #1 most likely word, every essay would sound the same — and pretty boring. So we let it pick lower-ranked words <em>sometimes</em>. How often? That's the <strong>temperature</strong>.</p>
+
+    <div class="demo">
+      <h4>Demo · Slide to change the temperature</h4>
+      <p class="hint">Same prompt, different "courage" levels. Watch what changes.</p>
+      <div class="temp-row">
+        <label>Temperature</label>
+        <input type="range" min="0" max="14" value="8" class="temp-slider" id="tempSlider">
+        <div class="temp-value" id="tempValue">0.8</div>
+      </div>
+      <div class="temp-output" id="tempOutput"></div>
+      <div class="temp-label" id="tempLabel"></div>
+    </div>
+
+    <p>Wolfram tried lots of values and landed on around <strong>0.8</strong> as the sweet spot. He called it "a bit of voodoo" — there's no deep theory, it's just what works in practice.</p>
+  </div>
+</section>
+
+<!-- ============= CHAPTER 3 ============= -->
+<section class="chapter">
+  <div class="wrap reveal">
+    <span class="chapter-num">Chapter 3 / 5</span>
+    <h2>Where do those probabilities come from?</h2>
+    <p class="lede">From <em>training</em>. But before we look at language, let's see training in something a 10-year-old can picture.</p>
+
+    <h3>Training, the simplest possible version</h3>
+    <p>Forget AI for a second. Here's a tiny problem: <strong>guess how many cookies a kid eats in a year, just from their age.</strong> We have 11 real-ish kids on the chart. The model's "brain" is one straight line. Training = adjusting two dials (slope and start) until the line goes through the middle of the dots.</p>
+
+    <div class="demo">
+      <h4>Demo · Fit a line through the dots</h4>
+      <p class="hint">The pink line is the model's guess. The dashed red bars show how wrong it is for each kid — bigger bars = worse fit. Press <em>train</em> and watch the computer nudge the dials.</p>
+      <svg id="regChart" viewBox="0 0 480 290" style="width:100%;height:auto;background:#FFFFFF;border:2.5px solid #03052E;border-radius:12px;overflow:hidden;margin-bottom:14px;display:block;">
+        <g id="regErrors"></g>
+        <line id="regLine" x1="60" y1="240" x2="445" y2="30" stroke="#EF0107" stroke-width="4" stroke-linecap="round"/>
+        <line x1="60" y1="245" x2="455" y2="245" stroke="#03052E" stroke-width="2.5"/>
+        <line x1="60" y1="245" x2="60" y2="20" stroke="#03052E" stroke-width="2.5"/>
+        <text x="252" y="278" text-anchor="middle" font-size="13" font-weight="700" fill="#03052E">Age (years)</text>
+        <text x="22" y="135" text-anchor="middle" font-size="13" font-weight="700" fill="#03052E" transform="rotate(-90 22 135)">Cookies / year</text>
+        <g id="regData"></g>
+      </svg>
+      <div class="temp-row">
+        <label>Slope (steepness)</label>
+        <input type="range" min="-5" max="30" step="0.1" value="3" id="regSlope" class="temp-slider">
+        <div class="temp-value" id="regSlopeVal">3.0</div>
+      </div>
+      <div class="temp-row">
+        <label>Start (intercept)</label>
+        <input type="range" min="-50" max="220" step="0.5" value="180" id="regIntercept" class="temp-slider">
+        <div class="temp-value" id="regInterceptVal">180</div>
+      </div>
+      <p style="margin-top:10px">How wrong the model is: <strong style="color:var(--accent)" id="regError">—</strong> cookies off across all 11 kids.</p>
+      <button class="btn" id="regTrain">Let the computer train it</button>
+      <button class="btn secondary" id="regReset">Reset</button>
+    </div>
+
+    <p>What just happened: the computer kept nudging those two dials a tiny bit at a time, always in the direction that made the error smaller. After enough nudges → the line fits. <strong>That's it. That's training.</strong> Everything the model "knows" is hidden in those two numbers.</p>
+
+    <h3>Step up: sorting things into groups — dog or cat?</h3>
+    <p>Now the model has to <em>categorize</em> instead of guessing a number. Each pet has a fluffiness score. The model picks a cutoff line: above it → "cat", below it → "dog". Same idea as before, just one dial this time.</p>
+
+    <div class="demo">
+      <h4>Demo · Slide the line to separate cats from dogs</h4>
+      <p class="hint">Pink dots are cats, blue dots are dogs. Misclassified pets get a red ring. Drag the slider — or hit <em>train</em> and watch the model find the best cutoff.</p>
+      <svg id="clsChart" viewBox="0 0 480 290" style="width:100%;height:auto;background:#FFFFFF;border:2.5px solid #03052E;border-radius:12px;overflow:hidden;margin-bottom:14px;display:block;">
+        <rect id="clsCatZone" x="60" y="30" width="395" height="80" fill="#EF0107" opacity="0.08"/>
+        <rect id="clsDogZone" x="60" y="110" width="395" height="135" fill="#023474" opacity="0.08"/>
+        <line x1="60" y1="245" x2="455" y2="245" stroke="#03052E" stroke-width="2.5"/>
+        <line x1="60" y1="245" x2="60" y2="20" stroke="#03052E" stroke-width="2.5"/>
+        <text x="252" y="278" text-anchor="middle" font-size="13" font-weight="700" fill="#03052E">Weight (kg)</text>
+        <text x="22" y="135" text-anchor="middle" font-size="13" font-weight="700" fill="#03052E" transform="rotate(-90 22 135)">Fluffiness</text>
+        <line id="clsLine" x1="60" y1="110" x2="455" y2="110" stroke="#023474" stroke-width="4" stroke-dasharray="7,5" stroke-linecap="round"/>
+        <text id="clsCatTag" x="450" y="50" text-anchor="end" font-size="11" font-weight="800" fill="#EF0107">CAT ZONE ↑</text>
+        <text id="clsDogTag" x="450" y="225" text-anchor="end" font-size="11" font-weight="800" fill="#023474">DOG ZONE ↓</text>
+        <g id="clsData"></g>
+      </svg>
+      <div class="temp-row">
+        <label>Cutoff fluffiness</label>
+        <input type="range" min="0" max="10" step="0.1" value="2" id="clsSlider" class="temp-slider">
+        <div class="temp-value" id="clsSliderVal">2.0</div>
+      </div>
+      <p style="margin-top:10px">Score: <strong style="color:var(--accent-3)" id="clsScore">—</strong> out of 20 right.</p>
+      <button class="btn" id="clsTrain">Let the computer train it</button>
+      <button class="btn secondary" id="clsReset">Reset</button>
+    </div>
+
+    <div class="callout">
+      <strong>The trick never changes.</strong> Wiggle the dials in whichever direction shrinks the mistakes. Whether the output is a number, a category, or a word — training is just that, repeated millions of times.
+    </div>
+
+    <h3>Now: the same trick, with words</h3>
+    <p>Forget cookies and pets. Now we want to predict the <em>next word</em> in a sentence. Before training, the model has no idea what comes next — every candidate word is equally likely (a coin flip with 4 sides = 25% each). Every time it sees a real sentence in training text, it nudges the correct word's score up. Watch all three sentences learn at once.</p>
+
+    <div class="demo">
+      <h4>Demo · Train a tiny next-word guesser</h4>
+      <p class="hint">Pick a sentence to look at. Each <em>Train</em> click feeds the model one real example of every sentence — see the right answer's bar grow.</p>
+      <div class="ngram-tabs" id="wordTabs">
+        <button class="ngram-tab active" data-i="0">cat sat on…</button>
+        <button class="ngram-tab" data-i="1">glass of cold…</button>
+        <button class="ngram-tab" data-i="2">kicked the…</button>
+      </div>
+      <div class="prompt-box" id="wordPrompt"><span class="blink-cursor"></span></div>
+      <div class="bars" id="wordBars"></div>
+      <p style="margin:10px 0">Training examples seen: <strong style="color:var(--accent)" id="wordSteps">0</strong></p>
+      <button class="btn" id="wordTrain1">Train 1 round</button>
+      <button class="btn" id="wordTrain30">Train 30 rounds</button>
+      <button class="btn secondary" id="wordReset">Reset</button>
+    </div>
+
+    <p>That's it — that's the entire idea behind ChatGPT. But instead of 3 sentences and 4 candidate words, it learned <strong>billions of sentences</strong> from across the internet, picking from a vocabulary of roughly 50,000 possible next-words. To do that it needed a <em>lot</em> more dials.</p>
+
+    <h3>OK so what's a "parameter"?</h3>
+    <p>Just a fancy word for "one dial." Every model we've built so far has had a few:</p>
+
+    <div class="stat-grid">
+      <div class="stat" style="border-left:8px solid #EF0107"><span class="num">2</span><span class="lbl">parameters in the cookie model<br>(slope + start)</span></div>
+      <div class="stat" style="border-left:8px solid #023474"><span class="num">1</span><span class="lbl">parameter in the dog/cat model<br>(cutoff fluffiness)</span></div>
+      <div class="stat" style="background:#E6EAF2"><span class="num">12</span><span class="lbl">parameters in the tiny<br>word demo above</span></div>
+      <div class="stat" style="border-left:8px solid #023474"><span class="num">175B</span><span class="lbl">parameters in real ChatGPT<br>(GPT-3)</span></div>
+    </div>
+
+    <p style="margin-top:18px">Each parameter is just a single number. During training, all of them get nudged together — every example tweaks every dial a tiny bit. By the end, those 175 billion numbers somehow encode grammar, facts, dialogue, code, jokes, and a rough map of how every word relates to every other.</p>
+
+    <div class="callout">
+      <strong>Just how big is 175 billion?</strong> The Milky Way galaxy has roughly 100–400 billion stars. So ChatGPT has about as many tuning dials as our galaxy has stars. Wild.
+    </div>
+
+    <h3>And what does "12,288 numbers per word" mean?</h3>
+    <p>Computers can't do math with letters, so the model has to turn every word into numbers — a kind of <strong>fingerprint</strong>. Each number captures one shade of meaning. In real ChatGPT a word's fingerprint is <strong>12,288 numbers</strong> long. That sounds insane, but you only need a handful to see the idea:</p>
+
+    <div class="demo">
+      <h4>Demo · A word's "meaning fingerprint" (toy version)</h4>
+      <p class="hint">Pick a word. See how strongly it scores along 6 imaginary meaning-dimensions. Real ChatGPT does this with 12,288.</p>
+      <div class="ngram-tabs" id="fpTabs">
+        <button class="ngram-tab active" data-w="dog">dog</button>
+        <button class="ngram-tab" data-w="shark">shark</button>
+        <button class="ngram-tab" data-w="cookie">cookie</button>
+        <button class="ngram-tab" data-w="happy">happy</button>
+        <button class="ngram-tab" data-w="run">run</button>
+      </div>
+      <div id="fpDisplay"></div>
+    </div>
+
+    <p>Words with similar meanings end up with similar fingerprints. <em>Dog</em> and <em>cat</em> sit close together in this 12,288-dimensional space. <em>Dog</em> and <em>philosophy</em> are far apart. <strong>That nearness is how the model knows that after "the cat sat on the ___" something furniture-shaped is way more likely than something abstract.</strong> It compares fingerprints, not letters.</p>
+
+    <div class="stat-grid" style="margin-top:24px">
+      <div class="stat"><span class="num">175B</span><span class="lbl">parameters in GPT-3</span></div>
+      <div class="stat"><span class="num">~500B</span><span class="lbl">words read while training</span></div>
+      <div class="stat"><span class="num">12,288</span><span class="lbl">numbers per word's fingerprint</span></div>
+      <div class="stat"><span class="num">~400</span><span class="lbl">layers in the network</span></div>
+    </div>
+    <p class="muted" style="margin-top:14px;">Your brain has roughly 100 billion neurons. ChatGPT is in the same ballpark — but it isn't a brain.</p>
+  </div>
+</section>
+
+<!-- ============= CHAPTER 4 ============= -->
+<section class="chapter">
+  <div class="wrap reveal">
+    <span class="chapter-num">Chapter 4 / 5</span>
+    <h2>Training vs. using — two very different things.</h2>
+    <p class="lede">People mix these up constantly. Pick a side of the toggle and see what's happening.</p>
+
+    <div class="demo">
+      <h4>Demo · Behind the scenes</h4>
+      <div class="toggle" id="modeToggle">
+        <button class="active" data-mode="train">🏭 Training</button>
+        <button data-mode="use">💬 Using (chatting)</button>
+      </div>
+
+      <div class="panel-content active" id="panel-train">
+        <p><strong>Once. Months. Costs millions of dollars.</strong></p>
+        <p>Engineers feed the model hundreds of billions of words — Wikipedia, books, news, code, web pages — and at every step they slightly nudge those 175 billion knobs so the model's guesses get a tiny bit closer to the real next word.</p>
+        <p>Repeat that billions of times. By the end, the knobs are tuned so well that the model has, without being told to, "absorbed" grammar, facts, code patterns, dialogue style, and a rough map of how words relate.</p>
+        <p class="muted">After this, the knobs are <strong>frozen</strong>. The model doesn't learn anything new from talking to you.</p>
+      </div>
+
+      <div class="panel-content" id="panel-use">
+        <p><strong>A fraction of a second. Cheap. Happens every time you hit Enter.</strong></p>
+        <p>You send a message. The model runs it through those (frozen) 175 billion knobs and produces a probability for every possible next token. It samples one. That token gets added to the input. Then it does it all again. And again. Until it produces a "stop" signal.</p>
+        <p>No "thinking", no "looking things up", no learning. Just a forward pass through the math, one token at a time.</p>
+        <p class="muted">This is why two people asking the same question get different answers — randomness in the sampling.</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>If you remember one thing:</strong> when you chat with it, nothing is being learned. The intelligence was baked in during training. Chatting is just looking it up.
+    </div>
+
+    <h3>The cost gap is wild</h3>
+    <p>Once you really get that training and using are different things, the next number makes sense — and it's why anyone with a phone can chat with ChatGPT for pennies, even though it cost a fortune to build.</p>
+
+    <div class="demo">
+      <h4>Demo · Training vs one chat — the cost gap</h4>
+      <div class="cost-row">
+        <div class="cost-label-block">
+          <span class="cost-title">🏭 Train ChatGPT, once</span>
+          <span class="cost-sub">~3 months · ~10,000 GPUs · ~$100,000,000</span>
+        </div>
+        <div class="cost-amount">$100M</div>
+      </div>
+      <div class="cost-bar"><div class="cost-fill train" style="width:100%"></div></div>
+
+      <div class="cost-row" style="margin-top:22px">
+        <div class="cost-label-block">
+          <span class="cost-title">💬 One chat reply</span>
+          <span class="cost-sub">~0.5 sec · a sliver of a GPU · ~$0.001</span>
+        </div>
+        <div class="cost-amount">$0.001</div>
+      </div>
+      <div class="cost-bar"><div class="cost-fill use" style="width:0.0001%"></div></div>
+
+      <p class="muted" style="margin-top:18px; text-align:center; font-weight:600">Training costs about <strong style="color:var(--accent)">100 billion times</strong> more than one chat. The mint bar is technically there — it's just too small to draw.</p>
+    </div>
+
+    <h3>Manufacturing analogy</h3>
+    <p>You've already seen this deal in real life — it's how every factory works. Building the assembly line is brutally expensive and slow. Making one unit after that is fast and cheap.</p>
+
+    <div class="analogy-grid">
+      <div class="analogy-card train">
+        <div class="big-icon">🏗️</div>
+        <h5>Build the factory</h5>
+        <p>Months of design. Hundreds of engineers. Tens of millions in equipment. Mistakes are costly to fix.</p>
+        <p class="analogy-tag"><strong>↑ This is training.</strong> Happens once. When it's done, it's frozen.</p>
+      </div>
+      <div class="analogy-card use">
+        <div class="big-icon">🍪</div>
+        <h5>Stamp out one cookie</h5>
+        <p>The finished line hums along. Each cookie takes seconds and costs cents. The factory doesn't get smarter — it just runs.</p>
+        <p class="analogy-tag"><strong>↑ This is using ChatGPT.</strong> Happens every time you hit Enter.</p>
+      </div>
+    </div>
+
+    <p>That's why training a frontier AI is something only a handful of companies in the world can afford — but anyone with a phone can use one. The hard, expensive part has already been done.</p>
+  </div>
+</section>
+
+<!-- ============= CHAPTER 5 ============= -->
+<section class="chapter">
+  <div class="wrap reveal">
+    <span class="chapter-num">Chapter 5 / 5</span>
+    <h2>So... why does it get things wrong?</h2>
+    <p class="lede">If it has read so much text and has 175 billion knobs, why does it still confidently make stuff up? Three reasons.</p>
+
+    <h3>Reason 1 — It guesses what <em>sounds right</em>, not what <em>is</em> right.</h3>
+    <p>The model was trained to predict plausible next words. It was never trained to be true. If "Albert Einstein was born in" is followed by a year-shaped word in lots of texts, it'll happily produce <em>some</em> year — even if it's not the right one. This is called a <strong>hallucination</strong>.</p>
+
+    <h3>Reason 2 — It can't really "loop" or think step by step in its head.</h3>
+    <p>Each token comes from a single forward pass through the network. There's no scratchpad, no double-checking, no going back. Wolfram's classic example: ask it to match a long sequence of parentheses.</p>
+
+    <div class="demo">
+      <h4>Demo · The parenthesis challenge</h4>
+      <p class="hint">Click "Add another paren". As the string gets longer, watch the model start making mistakes.</p>
+      <div class="paren-row" id="parenRow"></div>
+      <div class="verdict" id="parenVerdict">String length: 0. Still easy.</div>
+      <button class="btn" id="addParen">Add another paren</button>
+      <button class="btn secondary" id="resetParen">Reset</button>
+    </div>
+    <p class="muted">Wolfram showed that even the full ChatGPT has trouble matching parens once the sequence gets long. Why? Because matching parens requires <em>looping</em> — and the network only ever moves forward.</p>
+
+    <h3>Reason 3 — Grammatical doesn't mean meaningful.</h3>
+    <p>The model can produce a sentence like <em>"Inquisitive electrons eat blue theories for fish."</em> Perfect grammar. Zero meaning. The model has no separate "does this make sense?" check — it only has "do these words usually appear together?"</p>
+
+    <div class="callout">
+      <strong>How to use it well:</strong> treat it like a very fast, very well-read intern who has never fact-checked anything. Great for drafts, summaries, brainstorming, code skeletons. Bad as a final source for facts, dates, math, or anything where being wrong matters.
+    </div>
+  </div>
+</section>
+
+<!-- ============= QUIZ ============= -->
+<section class="chapter">
+  <div class="wrap reveal">
+    <span class="chapter-num">Quick check</span>
+    <h2>Did it stick? Four questions.</h2>
+    <div id="quiz"></div>
+    <p id="quizScore" style="margin-top:24px; font-weight:700; font-size:18px; color: var(--accent);"></p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Based on Stephen Wolfram's essay <a href="https://writings.stephenwolfram.com/2023/02/what-is-chatgpt-doing-and-why-does-it-work/" target="_blank" rel="noopener">"What Is ChatGPT Doing… and Why Does It Work?"</a></p>
+    <p>Built as a scrollytelling explainer. The actual ChatGPT is more sophisticated — this is the mental model, not the implementation.</p>
+  </div>
+</footer>
+
+<script>
+// ============ Reveal on scroll ============
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) e.target.classList.add('visible');
+  });
+}, { threshold: 0.15 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+// ============ Progress bar ============
+window.addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const scrolled = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+  document.getElementById('progress').style.width = scrolled + '%';
+});
+
+// ============ Demo 1: Next-word bars ============
+const candidates = [
+  { word: 'learn',      pct: 4.5 },
+  { word: 'predict',    pct: 3.5 },
+  { word: 'make',       pct: 3.2 },
+  { word: 'understand', pct: 3.1 },
+  { word: 'do',         pct: 2.9 }
+];
+const bars1 = document.getElementById('bars1');
+const max = Math.max(...candidates.map(c => c.pct));
+candidates.forEach((c, i) => {
+  const row = document.createElement('div');
+  row.className = 'bar-row';
+  row.dataset.idx = i;
+  row.innerHTML = `
+    <span class="bar-word">${c.word}</span>
+    <div class="bar-track"><div class="bar-fill" style="width: ${(c.pct/max)*100}%"></div></div>
+    <span class="bar-pct">${c.pct}%</span>
+  `;
+  row.addEventListener('click', () => pickWord(i));
+  bars1.appendChild(row);
+});
+
+const promptTextEl = document.getElementById('prompt1-text');
+const basePrompt = 'The best thing about AI is its ability to';
+let pickedWords = [];
+
+function pickWord(idx) {
+  // remove previous highlights
+  document.querySelectorAll('#bars1 .bar-row').forEach(r => r.classList.remove('picked'));
+  document.querySelector(`#bars1 .bar-row[data-idx="${idx}"]`).classList.add('picked');
+  pickedWords = [candidates[idx].word];
+  promptTextEl.textContent = basePrompt + ' ' + pickedWords.join(' ');
+}
+
+document.getElementById('autoPick').addEventListener('click', () => {
+  // weighted random
+  const total = candidates.reduce((a,c) => a + c.pct, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < candidates.length; i++) {
+    r -= candidates[i].pct;
+    if (r <= 0) { pickWord(i); return; }
+  }
+});
+
+document.getElementById('reset1').addEventListener('click', () => {
+  pickedWords = [];
+  promptTextEl.textContent = basePrompt;
+  document.querySelectorAll('#bars1 .bar-row').forEach(r => r.classList.remove('picked'));
+});
+
+// ============ Demo 2: Temperature ============
+const tempOutputs = {
+  0:   { text: 'The best thing about AI is its ability to learn from data and to learn from data and to learn from data and to learn...', label: 'Temperature 0 — picks the top word every time. Boring and gets stuck in loops.' },
+  2:   { text: 'The best thing about AI is its ability to learn from data and improve over time by recognising patterns in the information it sees.', label: 'Temperature 0.2 — safe, predictable, slightly robotic.' },
+  5:   { text: 'The best thing about AI is its ability to learn and adapt — to spot patterns humans miss and combine ideas in surprising ways.', label: 'Temperature 0.5 — getting more confident and varied.' },
+  8:   { text: 'The best thing about AI is its ability to do the boring parts faster, freeing humans to be curious, weird, and creative.', label: 'Temperature 0.8 — Wolfram\'s sweet spot. Interesting but coherent.' },
+  11:  { text: 'The best thing about AI is its ability to surprise you — a paint-spattered mathematician sketching wild dreams in pure math.', label: 'Temperature 1.1 — getting flowery. Sometimes great, sometimes off.' },
+  14:  { text: 'The best thing about AI is its ability to whisper octopus algebra into pencil clouds while flamingos translate moonlight.', label: 'Temperature 1.4 — total chaos. Grammatical-ish, but no longer making sense.' }
+};
+function getTempText(v) {
+  const keys = Object.keys(tempOutputs).map(Number).sort((a,b)=>a-b);
+  let chosen = keys[0];
+  for (const k of keys) if (v >= k) chosen = k;
+  return tempOutputs[chosen];
+}
+const tempSlider = document.getElementById('tempSlider');
+const tempValue = document.getElementById('tempValue');
+const tempOutput = document.getElementById('tempOutput');
+const tempLabel = document.getElementById('tempLabel');
+function updateTemp() {
+  const v = parseInt(tempSlider.value);
+  const display = (v / 10).toFixed(1);
+  tempValue.textContent = display;
+  const out = getTempText(v);
+  tempOutput.textContent = out.text;
+  tempLabel.textContent = out.label;
+}
+tempSlider.addEventListener('input', updateTemp);
+updateTemp();
+
+// ============ Demo: Cookies regression (training a line) ============
+const cookieData = [
+  {age:5,c:30},{age:6,c:50},{age:7,c:60},{age:8,c:85},{age:9,c:95},
+  {age:10,c:110},{age:11,c:135},{age:12,c:140},{age:13,c:155},{age:14,c:170},{age:15,c:185}
+];
+const RX_MIN=5, RX_MAX=15, RY_MIN=0, RY_MAX=220;
+const RSX_MIN=60, RSX_MAX=445, RSY_MIN=240, RSY_MAX=30;
+const rax = x => RSX_MIN + (x-RX_MIN)/(RX_MAX-RX_MIN)*(RSX_MAX-RSX_MIN);
+const ray = y => RSY_MIN + (y-RY_MIN)/(RY_MAX-RY_MIN)*(RSY_MAX-RSY_MIN);
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const regSlope = document.getElementById('regSlope');
+const regInt = document.getElementById('regIntercept');
+function renderReg(){
+  const m = parseFloat(regSlope.value);
+  const b = parseFloat(regInt.value);
+  document.getElementById('regSlopeVal').textContent = m.toFixed(1);
+  document.getElementById('regInterceptVal').textContent = b.toFixed(0);
+  // line — clamp y values to chart bounds visually
+  const clampY = v => Math.max(RY_MIN, Math.min(RY_MAX, v));
+  const y1 = clampY(m*RX_MIN + b);
+  const y2 = clampY(m*RX_MAX + b);
+  const line = document.getElementById('regLine');
+  line.setAttribute('x1', rax(RX_MIN));
+  line.setAttribute('y1', ray(y1));
+  line.setAttribute('x2', rax(RX_MAX));
+  line.setAttribute('y2', ray(y2));
+  // data & error bars
+  const dataG = document.getElementById('regData');
+  const errG = document.getElementById('regErrors');
+  dataG.innerHTML = '';
+  errG.innerHTML = '';
+  let totalErr = 0;
+  cookieData.forEach(p => {
+    const px = rax(p.age), py = ray(p.c);
+    const predY = m*p.age + b;
+    const ppy = ray(clampY(predY));
+    const el = document.createElementNS(SVG_NS, 'line');
+    el.setAttribute('x1', px); el.setAttribute('y1', py);
+    el.setAttribute('x2', px); el.setAttribute('y2', ppy);
+    el.setAttribute('stroke', '#B40000');
+    el.setAttribute('stroke-width', '2.5');
+    el.setAttribute('stroke-dasharray', '4,3');
+    el.setAttribute('opacity', '0.75');
+    errG.appendChild(el);
+    const c = document.createElementNS(SVG_NS, 'circle');
+    c.setAttribute('cx', px); c.setAttribute('cy', py);
+    c.setAttribute('r', 7);
+    c.setAttribute('fill', '#023474');
+    c.setAttribute('stroke', '#03052E');
+    c.setAttribute('stroke-width', '2.5');
+    dataG.appendChild(c);
+    totalErr += Math.abs(predY - p.c);
+  });
+  document.getElementById('regError').textContent = Math.round(totalErr);
+}
+regSlope.addEventListener('input', renderReg);
+regInt.addEventListener('input', renderReg);
+function bestFitLine(){
+  const n = cookieData.length;
+  const mx = cookieData.reduce((a,p)=>a+p.age, 0)/n;
+  const my = cookieData.reduce((a,p)=>a+p.c, 0)/n;
+  let num = 0, den = 0;
+  cookieData.forEach(p => {
+    num += (p.age - mx) * (p.c - my);
+    den += (p.age - mx) ** 2;
+  });
+  const m = num/den;
+  return { m, b: my - m*mx };
+}
+let regAnim = null;
+document.getElementById('regTrain').addEventListener('click', () => {
+  if (regAnim) return;
+  const target = bestFitLine();
+  const m0 = parseFloat(regSlope.value);
+  const b0 = parseFloat(regInt.value);
+  let step = 0;
+  const total = 60;
+  regAnim = setInterval(() => {
+    step++;
+    const t = Math.min(1, step/total);
+    const ease = 1 - Math.pow(1-t, 3);
+    regSlope.value = (m0 + (target.m - m0) * ease).toFixed(2);
+    regInt.value = (b0 + (target.b - b0) * ease).toFixed(2);
+    renderReg();
+    if (step >= total) { clearInterval(regAnim); regAnim = null; }
+  }, 25);
+});
+document.getElementById('regReset').addEventListener('click', () => {
+  if (regAnim) { clearInterval(regAnim); regAnim = null; }
+  regSlope.value = 3;
+  regInt.value = 180;
+  renderReg();
+});
+renderReg();
+
+// ============ Demo: Dog vs Cat classification ============
+const pets = [
+  // cats: low weight, high fluffiness
+  {w:3.0, f:8.5, k:'cat'}, {w:4.0, f:7.0, k:'cat'}, {w:3.5, f:9.0, k:'cat'},
+  {w:5.0, f:7.5, k:'cat'}, {w:2.5, f:8.0, k:'cat'}, {w:4.5, f:8.5, k:'cat'},
+  {w:6.0, f:6.0, k:'cat'}, {w:3.0, f:9.5, k:'cat'}, {w:5.5, f:4.0, k:'cat'},
+  // dogs: higher weight, lower fluffiness (one fluffy outlier)
+  {w:8.0, f:3.0, k:'dog'}, {w:12.0, f:2.0, k:'dog'}, {w:15.0, f:4.0, k:'dog'},
+  {w:10.0, f:2.5, k:'dog'}, {w:18.0, f:1.5, k:'dog'}, {w:9.0, f:5.0, k:'dog'},
+  {w:14.0, f:3.0, k:'dog'}, {w:11.0, f:3.5, k:'dog'}, {w:16.0, f:2.0, k:'dog'},
+  {w:13.0, f:4.5, k:'dog'}, {w:10.0, f:7.0, k:'dog'}
+];
+const CWX_MIN=0, CWX_MAX=20, CFY_MIN=0, CFY_MAX=10;
+const cax = x => 60 + (x - CWX_MIN)/(CWX_MAX - CWX_MIN) * (445-60);
+const cay = y => 240 + (y - CFY_MIN)/(CFY_MAX - CFY_MIN) * (30-240);
+const clsSlider = document.getElementById('clsSlider');
+function renderCls(){
+  const t = parseFloat(clsSlider.value);
+  document.getElementById('clsSliderVal').textContent = t.toFixed(1);
+  const yT = cay(t);
+  const line = document.getElementById('clsLine');
+  line.setAttribute('y1', yT);
+  line.setAttribute('y2', yT);
+  const catZone = document.getElementById('clsCatZone');
+  catZone.setAttribute('y', cay(CFY_MAX));
+  catZone.setAttribute('height', Math.max(0, yT - cay(CFY_MAX)));
+  const dogZone = document.getElementById('clsDogZone');
+  dogZone.setAttribute('y', yT);
+  dogZone.setAttribute('height', Math.max(0, cay(CFY_MIN) - yT));
+  const g = document.getElementById('clsData');
+  g.innerHTML = '';
+  let correct = 0;
+  pets.forEach(p => {
+    const cx = cax(p.w), cy_ = cay(p.f);
+    const predCat = p.f > t;
+    const ok = (predCat && p.k === 'cat') || (!predCat && p.k === 'dog');
+    if (ok) correct++;
+    const c = document.createElementNS(SVG_NS, 'circle');
+    c.setAttribute('cx', cx); c.setAttribute('cy', cy_);
+    c.setAttribute('r', 9);
+    c.setAttribute('fill', p.k === 'cat' ? '#EF0107' : '#023474');
+    c.setAttribute('stroke', ok ? '#03052E' : '#B40000');
+    c.setAttribute('stroke-width', ok ? '2.5' : '4');
+    g.appendChild(c);
+  });
+  document.getElementById('clsScore').textContent = correct + '/' + pets.length;
+}
+clsSlider.addEventListener('input', renderCls);
+function bestThreshold(){
+  let best = 5, bestScore = -1;
+  for (let t = 0; t <= 10; t += 0.1) {
+    let c = 0;
+    pets.forEach(p => {
+      const pc = p.f > t;
+      if ((pc && p.k === 'cat') || (!pc && p.k === 'dog')) c++;
+    });
+    if (c > bestScore) { bestScore = c; best = t; }
+  }
+  return best;
+}
+let clsAnim = null;
+document.getElementById('clsTrain').addEventListener('click', () => {
+  if (clsAnim) return;
+  const target = bestThreshold();
+  const t0 = parseFloat(clsSlider.value);
+  let step = 0;
+  const total = 50;
+  clsAnim = setInterval(() => {
+    step++;
+    const t = Math.min(1, step/total);
+    const ease = 1 - Math.pow(1-t, 3);
+    clsSlider.value = (t0 + (target - t0) * ease).toFixed(2);
+    renderCls();
+    if (step >= total) { clearInterval(clsAnim); clsAnim = null; }
+  }, 25);
+});
+document.getElementById('clsReset').addEventListener('click', () => {
+  if (clsAnim) { clearInterval(clsAnim); clsAnim = null; }
+  clsSlider.value = 2;
+  renderCls();
+});
+renderCls();
+
+// ============ Demo: Next-word training ============
+const wordTrainData = [
+  {
+    prompt: "The cat sat on the ___",
+    candidates: ["mat", "chair", "banana", "computer"],
+    correct: 0
+  },
+  {
+    prompt: "I drank a glass of cold ___",
+    candidates: ["milk", "rocks", "ideas", "homework"],
+    correct: 0
+  },
+  {
+    prompt: "She kicked the ___ across the field",
+    candidates: ["ball", "homework", "sky", "lamp"],
+    correct: 0
+  }
+];
+let wordScores = wordTrainData.map(s => s.candidates.map(() => 0));
+let wordStepCount = 0;
+let wordCurrentIdx = 0;
+
+function softmax(arr) {
+  const m = Math.max(...arr);
+  const e = arr.map(x => Math.exp(x - m));
+  const sum = e.reduce((a,b) => a+b, 0);
+  return e.map(x => x/sum);
+}
+
+function renderWord() {
+  const s = wordTrainData[wordCurrentIdx];
+  document.getElementById('wordPrompt').textContent = s.prompt;
+  const probs = softmax(wordScores[wordCurrentIdx]);
+  const container = document.getElementById('wordBars');
+  container.innerHTML = '';
+  s.candidates.forEach((w, i) => {
+    const row = document.createElement('div');
+    row.className = 'bar-row' + (i === s.correct ? ' picked' : '');
+    row.innerHTML =
+      '<span class="bar-word">' + w + '</span>' +
+      '<div class="bar-track"><div class="bar-fill" style="width:' + (probs[i]*100).toFixed(1) + '%"></div></div>' +
+      '<span class="bar-pct">' + Math.round(probs[i]*100) + '%</span>';
+    container.appendChild(row);
+  });
+  document.getElementById('wordSteps').textContent = wordStepCount;
+}
+
+function trainWordOnce() {
+  wordTrainData.forEach((s, idx) => {
+    wordScores[idx][s.correct] += 0.55;
+    s.candidates.forEach((_, i) => {
+      if (i !== s.correct) wordScores[idx][i] -= 0.05;
+    });
+  });
+  wordStepCount += wordTrainData.length;
+}
+
+document.querySelectorAll('#wordTabs .ngram-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#wordTabs .ngram-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    wordCurrentIdx = parseInt(btn.dataset.i);
+    renderWord();
+  });
+});
+document.getElementById('wordTrain1').addEventListener('click', () => {
+  trainWordOnce();
+  renderWord();
+});
+document.getElementById('wordTrain30').addEventListener('click', () => {
+  for (let i = 0; i < 30; i++) trainWordOnce();
+  renderWord();
+});
+document.getElementById('wordReset').addEventListener('click', () => {
+  wordScores = wordTrainData.map(s => s.candidates.map(() => 0));
+  wordStepCount = 0;
+  renderWord();
+});
+renderWord();
+
+// ============ Demo: Word fingerprint ============
+const fingerprints = {
+  dog:    { animal: 0.95, pet: 0.90, scary: 0.20, food: 0.05, action: 0.10, positive: 0.75 },
+  shark:  { animal: 0.95, pet: 0.10, scary: 0.90, food: 0.30, action: 0.25, positive: 0.15 },
+  cookie: { animal: 0.00, pet: 0.00, scary: 0.05, food: 0.95, action: 0.10, positive: 0.85 },
+  happy:  { animal: 0.00, pet: 0.00, scary: 0.00, food: 0.00, action: 0.15, positive: 0.98 },
+  run:    { animal: 0.05, pet: 0.00, scary: 0.10, food: 0.00, action: 0.95, positive: 0.55 }
+};
+const FP_DIMS = ['animal', 'pet', 'scary', 'food', 'action', 'positive'];
+function renderFingerprint(word) {
+  const fp = fingerprints[word] || {};
+  const d = document.getElementById('fpDisplay');
+  d.innerHTML = '';
+  FP_DIMS.forEach(dim => {
+    const v = fp[dim] != null ? fp[dim] : 0;
+    const row = document.createElement('div');
+    row.className = 'fp-row';
+    row.innerHTML =
+      '<span class="fp-label">' + dim + '</span>' +
+      '<div class="fp-track"><div class="fp-fill" style="width:' + (v*100).toFixed(1) + '%"></div></div>' +
+      '<span class="fp-val">' + v.toFixed(2) + '</span>';
+    d.appendChild(row);
+  });
+}
+document.querySelectorAll('#fpTabs .ngram-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#fpTabs .ngram-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderFingerprint(btn.dataset.w);
+  });
+});
+renderFingerprint('dog');
+
+// ============ Demo 4: training vs using toggle ============
+document.querySelectorAll('#modeToggle button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#modeToggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const mode = btn.dataset.mode;
+    document.querySelectorAll('.panel-content').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + mode).classList.add('active');
+  });
+});
+
+// ============ Demo 5: Parenthesis matcher ============
+let parenStr = '';
+const parenRow = document.getElementById('parenRow');
+const parenVerdict = document.getElementById('parenVerdict');
+function renderParens() {
+  parenRow.innerHTML = '';
+  for (const c of parenStr) {
+    const span = document.createElement('span');
+    span.className = 'paren';
+    span.textContent = c;
+    parenRow.appendChild(span);
+  }
+}
+function isBalanced(s) {
+  let depth = 0;
+  for (const c of s) {
+    if (c === '(') depth++;
+    else if (c === ')') { depth--; if (depth < 0) return false; }
+  }
+  return depth === 0;
+}
+document.getElementById('addParen').addEventListener('click', () => {
+  // "Model" gets shakier as length grows. Below length 8 it's near-perfect.
+  // Above length 12 it starts making bad choices.
+  const len = parenStr.length;
+  let depth = 0;
+  for (const c of parenStr) depth += (c === '(' ? 1 : -1);
+  let pickOpen;
+  if (len < 6) {
+    // smart: balance if depth high, open otherwise
+    pickOpen = depth === 0 ? true : Math.random() < 0.55;
+  } else if (len < 12) {
+    pickOpen = depth === 0 ? true : Math.random() < 0.5;
+  } else {
+    // shaky: 30% chance of choosing a closer even when depth is 0 (illegal)
+    if (depth === 0) {
+      pickOpen = Math.random() < 0.7; // sometimes wrongly picks ')'
+    } else {
+      pickOpen = Math.random() < 0.4;
+    }
+  }
+  parenStr += pickOpen ? '(' : ')';
+  renderParens();
+  // verdict
+  const balanced = isBalanced(parenStr);
+  const stillValid = (() => {
+    let d = 0;
+    for (const c of parenStr) { if (c==='(') d++; else d--; if (d<0) return false; }
+    return true;
+  })();
+  if (!stillValid) {
+    parenVerdict.textContent = `Length ${parenStr.length}. ❌ The model just closed a paren that wasn't open. It can't really track depth.`;
+    parenVerdict.className = 'verdict bad';
+    parenRow.lastChild.classList.add('bad');
+  } else if (balanced) {
+    parenVerdict.textContent = `Length ${parenStr.length}. ✓ Currently balanced.`;
+    parenVerdict.className = 'verdict good';
+    parenRow.lastChild.classList.add('good');
+  } else {
+    parenVerdict.textContent = `Length ${parenStr.length}. Open parens still hanging. Model is doing okay... so far.`;
+    parenVerdict.className = 'verdict';
+  }
+});
+document.getElementById('resetParen').addEventListener('click', () => {
+  parenStr = '';
+  renderParens();
+  parenVerdict.textContent = 'String length: 0. Still easy.';
+  parenVerdict.className = 'verdict';
+});
+
+// ============ Quiz ============
+const quizQuestions = [
+  {
+    q: 'What is ChatGPT actually doing when it answers you?',
+    options: [
+      'Looking up the answer in a giant database',
+      'Predicting the next word, over and over',
+      'Searching the internet in real time',
+      'Asking another AI for the answer'
+    ],
+    correct: 1,
+    why: 'Right — it generates one token at a time, each one based on what came before.'
+  },
+  {
+    q: 'When you have a conversation with ChatGPT, is it learning from you?',
+    options: [
+      'Yes, it updates itself every time you chat',
+      'No — its 175 billion knobs are frozen after training',
+      'Only on weekdays',
+      'Only if you give it a thumbs up'
+    ],
+    correct: 1,
+    why: 'Correct. Training happens once, ahead of time. Chatting is just running the (frozen) model forward.'
+  },
+  {
+    q: 'Why does ChatGPT sometimes make up facts (hallucinate)?',
+    options: [
+      'Its internet connection is bad',
+      'It is trained to be truthful but breaks under stress',
+      'It was trained to predict plausible-sounding text, not truth',
+      'It is being sarcastic on purpose'
+    ],
+    correct: 2,
+    why: 'Yes. The model learned what text usually looks like, not what is actually true.'
+  },
+  {
+    q: 'What does the temperature setting do?',
+    options: [
+      'Controls how fast the model responds',
+      'Sets the language to English or other',
+      'How often the model picks lower-probability words (more randomness)',
+      'How polite the model is'
+    ],
+    correct: 2,
+    why: 'Right. Low temperature = safe and repetitive. High temperature = creative but more chaotic.'
+  }
+];
+
+const quizEl = document.getElementById('quiz');
+const scoreEl = document.getElementById('quizScore');
+let answered = 0;
+let correctCount = 0;
+quizQuestions.forEach((q, qi) => {
+  const block = document.createElement('div');
+  block.className = 'quiz-q';
+  block.innerHTML = `<div class="q-text">${qi+1}. ${q.q}</div>`;
+  q.options.forEach((opt, oi) => {
+    const b = document.createElement('button');
+    b.className = 'quiz-opt';
+    b.textContent = opt;
+    b.addEventListener('click', () => {
+      if (block.dataset.done) return;
+      block.dataset.done = '1';
+      answered++;
+      if (oi === q.correct) {
+        b.classList.add('correct');
+        correctCount++;
+      } else {
+        b.classList.add('wrong');
+        // also highlight the correct one
+        block.querySelectorAll('.quiz-opt')[q.correct].classList.add('correct');
+      }
+      const fb = document.createElement('div');
+      fb.className = 'quiz-feedback show ' + (oi === q.correct ? 'good' : 'bad');
+      fb.textContent = (oi === q.correct ? '✓ ' : '✗ ') + q.why;
+      block.appendChild(fb);
+      if (answered === quizQuestions.length) {
+        scoreEl.textContent = `You got ${correctCount} out of ${quizQuestions.length} right${correctCount === quizQuestions.length ? ' — nailed it.' : '.'}`;
+      }
+    });
+    block.appendChild(b);
+  });
+  quizEl.appendChild(block);
+});
+</script>
+</body>
+</html>
